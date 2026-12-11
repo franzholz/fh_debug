@@ -1,12 +1,17 @@
 <?php
 
+declare(strict_types=1);
 
-use TYPO3\CMS\Core\Utility\GeneralUtility;
+use Psr\Http\Message\ServerRequestInterface;
 use TYPO3\CMS\Core\Http\ApplicationType;
-use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
-use TYPO3\CMS\Core\Utility\DebugUtility;
 use TYPO3\CMS\Core\Http\ServerRequest;
-/* Replace the file typo3/sysext/core/Resources/PHP/GlobalDebugFunctions.php by this file!
+use TYPO3\CMS\Core\Utility\DebugUtility;
+use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
+use JambageCom\FhDebug\Api\BootstrapApi;
+use JambageCom\FhDebug\Utility\DebugFunctions;
+
+/* Replace the file typo3/sysext/core/Classes/Core/GlobalDebugFunctions.php by this file!
  * Otherwise this debug extension will not work, because it is the only way to define a
  * global function with a short name.
  *
@@ -15,13 +20,12 @@ use TYPO3\CMS\Core\Http\ServerRequest;
  * please edit the dev IP mask in TYPO3_CONF_VARS
  */
 
-function debug($variable = '', $title = null, $group = null): void
+function debug(mixed $variable = '', ?string $title = null, ?string $group = null): void
 {
     if (!GeneralUtility::cmpIP(
-        GeneralUtility::getIndpEnv('REMOTE_ADDR'),
-        $GLOBALS['TYPO3_CONF_VARS']['SYS']['devIPmask']
-    )
-    ) {
+        (string)GeneralUtility::getIndpEnv('REMOTE_ADDR'),
+        (string)($GLOBALS['TYPO3_CONF_VARS']['SYS']['devIPmask'] ?? '')
+    )) {
         return;
     }
 
@@ -33,62 +37,56 @@ function debug($variable = '', $title = null, $group = null): void
         if (
             !$requestEmpty &&
             $request instanceof ServerRequestInterface &&
-            $request->getAttribute('applicationType')
+            $request->getAttribute('applicationType') !== null
         ) {
-            $currentTypo3Mode = (ApplicationType::fromRequest($request)->isFrontend() ? 'FE' : 'BE');
+            $currentTypo3Mode = ApplicationType::fromRequest($request)->isFrontend() ? 'FE' : 'BE';
         }
 
         if (
             isset($GLOBALS['error']) &&
             is_object($GLOBALS['error']) &&
-            @is_callable([$GLOBALS['error'], 'debug']) &&
-            @is_callable([$GLOBALS['error'], 'getTypo3Mode']) &&
-            (
-                $currentTypo3Mode == $GLOBALS['error']->getTypo3Mode() &&
-                !$requestEmpty
-            )
+            is_callable([$GLOBALS['error'], 'debug']) &&
+            is_callable([$GLOBALS['error'], 'getTypo3Mode']) &&
+            !$requestEmpty &&
+            $currentTypo3Mode === $GLOBALS['error']->getTypo3Mode()
         ) {
             $GLOBALS['error']->debug($variable, $title, $group);
         } elseif (
-            file_exists(ExtensionManagementUtility::extPath('fh_debug') . 'Classes/Api/BootstrapApi.php') &&
-            ExtensionManagementUtility::isLoaded('fh_debug')
+            ExtensionManagementUtility::isLoaded('fh_debug') &&
+            file_exists(ExtensionManagementUtility::extPath('fh_debug') . 'Classes/Api/BootstrapApi.php')
         ) {
-            $api = GeneralUtility::makeInstance(\JambageCom\FhDebug\Api\BootstrapApi::class);
+            $api = GeneralUtility::makeInstance(BootstrapApi::class);
             $api->init($request, $requestEmpty);
 
-            if (isset($GLOBALS['error'])) {
+            if (isset($GLOBALS['error']) && is_object($GLOBALS['error']) && is_callable([$GLOBALS['error'], 'debug'])) {
                 $GLOBALS['error']->debug($variable, $title, $group);
             }
         } else {
             DebugUtility::debug($variable, $title);
         }
-    } catch (\Exception $e) {
-        // $errorLogFile = '/mypath/phpDebugErrorLog.txt';
-        // error_log('debug Exception: ' .  $e->getMessage() . PHP_EOL, 3, $errorLogFile);
-
-        // continue if an exception has been thrown
+    } catch (\Throwable) {
+        // continue if an exception or error has been thrown
     }
 }
 
-function debugBegin(...$parameters): void
+function debugBegin(mixed ...$parameters): void
 {
     if (ExtensionManagementUtility::isLoaded('fh_debug')) {
-        \JambageCom\Fhdebug\Utility\DebugFunctions::debugBegin();
+        DebugFunctions::debugBegin();
     }
 }
 
-function debugEnd(...$parameters): void
+function debugEnd(mixed ...$parameters): void
 {
     if (ExtensionManagementUtility::isLoaded('fh_debug')) {
-        \JambageCom\Fhdebug\Utility\DebugFunctions::debugEnd();
+        DebugFunctions::debugEnd();
     }
 }
 
-// use Psr\Http\Message\ServerRequestInterface;
-function getRequest(&$empty): \Psr\Http\Message\ServerRequestInterface
+function getRequest(bool &$empty): ServerRequestInterface
 {
     $empty = true;
-    if (isset($GLOBALS['TYPO3_REQUEST'])) {
+    if (isset($GLOBALS['TYPO3_REQUEST']) && $GLOBALS['TYPO3_REQUEST'] instanceof ServerRequestInterface) {
         $result = $GLOBALS['TYPO3_REQUEST'];
         $empty = false;
     } else {
