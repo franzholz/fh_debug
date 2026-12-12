@@ -17,15 +17,17 @@ namespace JambageCom\FhDebug\Hooks;
  * The TYPO3 project - inspiring people to share!
  */
 
+use Doctrine\DBAL\Driver;
 use Doctrine\DBAL\Exception as DoctrineException;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
+use Doctrine\DBAL\Types\Type;
 
 use JambageCom\FhDebug\Utility\DebugFunctions;
 
 /**
  * Exception handler class for DBAL exceptions
  */
-class DBALException extends DoctrineException
+class DBALException extends \Exception implements DoctrineException
 {
     public static function debug(
         \Throwable $exception,

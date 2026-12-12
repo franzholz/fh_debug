@@ -24,7 +24,7 @@ use TYPO3\CMS\Core\Error\ErrorHandler as CoreErrorHandler;
  */
 class ErrorHandler extends CoreErrorHandler
 {
-    public function handleError(int $errorLevel, string $errorMessage, string $errorFile, int $errorLine): bool
+    public function handleError($errorLevel, $errorMessage, $errorFile, $errorLine)
     {
         debug($errorLevel, 'handleError $errorLevel'); // keep this
         debug($errorMessage, 'handleError $errorMessage'); // keep this

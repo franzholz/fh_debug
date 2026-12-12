@@ -41,7 +41,7 @@ class ProductionExceptionHandler extends CoreFrontendProductionExceptionHandler
     public function handle(
         \Exception $exception,
         ?AbstractContentObject $contentObject = null,
-        array $contentObjectConfiguration = []
+        $contentObjectConfiguration = []
     ): string {
         if (!empty($this->configuration['ignoreCodes.']) && is_array($this->configuration['ignoreCodes.'])) {
             if (
