@@ -55,6 +55,7 @@ class DebugFunctions
     public const RESET = 'RESET';
     public const CONFIG = 'CONFIG';
     public const ERROR_LOG_MAX = 64;
+    public const EMPTY_TITLE = '---';
 
     public static string $extensionKey = 'fh_debug';
     public static array $prefixFieldArray = [
@@ -1209,6 +1210,10 @@ class DebugFunctions
         $backTrace = '';
         $titleString = (string)$title;
 
+        if ($titleString === '') {
+            $titleString = static::EMPTY_TITLE;
+        }
+
         if ($showHeader && static::$api !== null) {
             $type = static::$api->getTypeView($variable);
         }
@@ -1491,10 +1496,17 @@ class DebugFunctions
         $titleString = (string)$title;
         $ignoreList = static::$api !== null ? static::$api->getIgnore() : '';
 
-        if (
-            (!$force && GeneralUtility::inList($ignoreList, $titleString)) ||
-            static::$internalError
-        ) {
+        $titleString = (string)$title;
+        $ignoreList = static::$api !== null ? static::$api->getIgnore() : '';
+
+        $isIgnored = (
+            !$force &&
+            $ignoreList !== '' &&
+            $titleString !== '' &&
+            GeneralUtility::inList($ignoreList, $titleString)
+        );
+
+        if ($isIgnored || static::$internalError) {
             return false;
         }
 

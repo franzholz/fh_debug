@@ -6,3 +6,4 @@ services:
 
   JambageCom\FhDebug\:
     resource: '../Classes'
+    exclude: '../Classes/Hooks/DBALException.php'
