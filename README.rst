@@ -221,6 +221,7 @@ The default TYPO3 setting is:
        'productionExceptionHandler' => \TYPO3\CMS\Core\Error\ProductionExceptionHandler::class,
    ],
 
+
 .. _example-2:
 
 example:
@@ -228,24 +229,31 @@ example:
 
 .. code-block:: PHP
 
-   if (\TYPO3\CMS\Core\Utility\ExtensionManagementUtility::isLoaded('fh_debug')) {
-       require_once(\TYPO3\CMS\Core\Utility\ExtensionManagementUtility::extPath('fh_debug') . 'Classes/Utility/DebugFunctions.php');
-       // some configuration:
-       \JambageCom\FhDebug\Utility\DebugFunctions::setErrorLogFile(''); // necessary if you use the error_log file
-       // if you use the debug HTML file:
-       \JambageCom\FhDebug\Utility\DebugFunctions::setDebugFile('fileadmin/debug.html');
+   use TYPO3\CMS\Core\Configuration\ExtensionConfiguration;
+   use TYPO3\CMS\Core\Utility\ExtensionManagementUtility;
+   use TYPO3\CMS\Core\Utility\GeneralUtility;
 
-       \JambageCom\FhDebug\Utility\DebugFunctions::setDebugBegin(false);
-       \JambageCom\FhDebug\Utility\DebugFunctions::setRecursiveDepth(12);
-       \JambageCom\FhDebug\Utility\DebugFunctions::setTraceDepth(12);
-       \JambageCom\FhDebug\Utility\DebugFunctions::setAppendDepth(0);
-       \JambageCom\FhDebug\Utility\DebugFunctions::setTypo3Mode('ALL');
-       \JambageCom\FhDebug\Utility\DebugFunctions::setActive(true);
+   use JambageCom\FhDebug\Utility\DebugFunctions;
+
+   if (ExtensionManagementUtility::isLoaded('fh_debug')) {
+       // some configuration:
+       DebugFunctions::setErrorLogFile(''); // necessary if you use the error_log file
+       // if you use the debug HTML file:
+       DebugFunctions::setDebugFile('fileadmin/debug.html');
+
+       DebugFunctions::setDebugBegin(false);
+       DebugFunctions::setRecursiveDepth(12);
+       DebugFunctions::setTraceDepth(12);
+       DebugFunctions::setAppendDepth(0);
+       DebugFunctions::setTypo3Mode('ALL');
+       DebugFunctions::setActive(true);
        $errorText = '';
-       \JambageCom\FhDebug\Utility\DebugFunctions::initFile($errorText);
+       DebugFunctions::initFile($errorText);
    }
 
-   \JambageCom\FhDebug\Utility\DebugFunctions::debug($_EXTCONF, '$_EXTCONF');
+   $extConf = GeneralUtility::makeInstance(ExtensionConfiguration::class)->get('fh_debug');
+   DebugFunctions::debug($extConf, '$extConf');
+
 
 If you use the file **ext_localconf.php** or early TYPO3 core bootstrap files,
 the extension ``fh_debug`` might not have been initialized yet. Therefore you
@@ -258,13 +266,13 @@ example:
 
 .. code-block:: PHP
 
-   require_once(\TYPO3\CMS\Core\Utility\ExtensionManagementUtility::extPath('fh_debug') . 'Classes/Utility/DebugFunctions.php');
-   \JambageCom\FhDebug\Utility\DebugFunctions::init();
-   \JambageCom\FhDebug\Utility\DebugFunctions::setErrorLogFile('');
-   \JambageCom\FhDebug\Utility\DebugFunctions::setDebugFile('fileadmin/debug.html');
+   use JambageCom\FhDebug\Utility\DebugFunctions;
+
+   DebugFunctions::init();
+   DebugFunctions::setErrorLogFile('');
+   DebugFunctions::setDebugFile('fileadmin/debug.html');
 
    debug($tmp, 'variable before fh_debug has been started yet.');
-
 
 debug begin and end
 -------------------
@@ -313,9 +321,11 @@ example PHP error_log:
 
 .. code-block:: PHP
 
+   use JambageCom\FhDebug\Utility\DebugFunctions;
+
    error_log('mymethod Position 2 $variableName: ' . print_r($variableName, true) . PHP_EOL, 3, '/var/www/html/fileadmin/phpDebugErrorLog.txt');
-   error_log('printVariable $header: ' . $header . PHP_EOL, 3, \JambageCom\FhDebug\Utility\DebugFunctions::getErrorLogFilename());
-   error_log('printVariable $variable: ' . substr((string)json_encode($variable), 0, 120) . PHP_EOL, 3, \JambageCom\FhDebug\Utility\DebugFunctions::getErrorLogFilename());
+   error_log('printVariable $header: ' . $header . PHP_EOL, 3, DebugFunctions::getErrorLogFilename());
+   error_log('printVariable $variable: ' . substr((string)json_encode($variable), 0, 120) . PHP_EOL, 3, DebugFunctions::getErrorLogFilename());
 
 Use your own path as the last parameter of the above method ``error_log`` or use the method
 ``getErrorLogFilename`` to use the error filename set in the extension configuration.

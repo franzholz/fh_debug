@@ -1,3 +1,15 @@
+2026-12-12  Franz Holzinger  <franz@ttproducts.de>
+
+	* Release of version 0.19.0
+	* Add support for TYPO3 v14.3 and PHP 8.2 - 8.5
+	* Remove support for TYPO3 v12
+	* Add TYPO3 v14 replacement file Patches/TYPO3/sysext/core/Classes/Core/GlobalDebugFunctions.php
+	* Move src/functions.php to Resources/PHP/Functions.php and fix namespace imports
+	* Replace deprecated SignalSlot listener with PSR-14 PackageManagementEventListener
+	* Update LogWriter to use LogRecord::getData() / setData() instead of removed ArrayAccess
+	* Update DBALException and ProductionExceptionHandler for Doctrine DBAL 4 and TYPO3 v13/v14
+	* Fix debug() calls without title parameter in PHP 8.2+ strict mode and display '---' (DebugFunctions::EMPTY_TITLE) as default title
+
 2026-11-03 Franz Holzinger  <franz@ttproducts.de>
     * fix bug in free memory size calculation with negative values
 
