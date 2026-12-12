@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JambageCom\FhDebug\Log\Writer;
 
 /*
@@ -14,24 +16,21 @@ namespace JambageCom\FhDebug\Log\Writer;
  *
  * The TYPO3 project - inspiring people to share!
  */
-use TYPO3\CMS\Core\Log\Writer\AbstractWriter;
+
 use TYPO3\CMS\Core\Log\LogRecord;
+use TYPO3\CMS\Core\Log\Writer\AbstractWriter;
 
 /**
  * Log writer that writes the log records into the debug file.
  */
 class LogWriter extends AbstractWriter
 {
-    /**
-     * Writes the log record
-     *
-     * @param LogRecord $record Log record
-     * @return WriterInterface $this
-     * @throws \RuntimeException
-     */
     public function writeLog(LogRecord $record): void
     {
-        unset($record['data']['trace']);
+        $data = $record->getData();
+        unset($data['trace']);
+        $record->setData($data);
+
         debug($record, 'debug Log'); // keep this
     }
 }

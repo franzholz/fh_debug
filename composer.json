@@ -34,7 +34,10 @@
   "autoload": {
     "psr-4": {
       "JambageCom\\FhDebug\\": "Classes/"
-    }
+    },
+    "files": [
+      "Resources/PHP/Functions.php"
+    ]
   },
   "extra": {
     "typo3/cms": {
