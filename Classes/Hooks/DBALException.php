@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JambageCom\FhDebug\Hooks;
 
 /*
@@ -15,46 +17,30 @@ namespace JambageCom\FhDebug\Hooks;
  * The TYPO3 project - inspiring people to share!
  */
 
-
-use Doctrine\DBAL\Driver\DriverException as DriverExceptionInterface;
-use Doctrine\DBAL\Driver\ExceptionConverterDriver;
-use Doctrine\DBAL\Exception\DriverException;
+use Doctrine\DBAL\Driver;
+use Doctrine\DBAL\Exception as DoctrineException;
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
-use Exception;
-use Throwable;
 
-use function array_map;
-use function bin2hex;
-use function get_class;
-use function gettype;
-use function implode;
-use function is_object;
-use function is_resource;
-use function is_string;
-use function json_encode;
-use function preg_replace;
-use function spl_object_hash;
-use function sprintf;
+use JambageCom\FhDebug\Utility\DebugFunctions;
 
 /**
- * Exception handler class for content object rendering
+ * Exception handler class for DBAL exceptions
  */
-class DBALException extends \Doctrine\DBAL\DBALException
+class DBALException extends \Exception implements DoctrineException
 {
     public static function debug(
-        $exception,
-        $title = null
+        \Throwable $exception,
+        ?string $title = null
     ): void {
-        $maxCount = $GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['fh_debug']['TRACEDEPTH_EXCEPTION'];
+        $maxCount = (int)($GLOBALS['TYPO3_CONF_VARS']['EXTCONF']['fh_debug']['TRACEDEPTH_EXCEPTION'] ?? 5);
         $trail = $exception->getTrace();
 
-        $traceArray =
-            DebugFunctions::getTraceArray(
-                $trail,
-                $maxCount,
-                0
-            );
+        $traceArray = DebugFunctions::getTraceArray(
+            $trail,
+            $maxCount,
+            0
+        );
 
         debug($title, 'DBALException::debug $title'); // keep this
         debug($traceArray, 'fh_debug DBAL exception handler exception trace'); // keep this
@@ -62,12 +48,7 @@ class DBALException extends \Doctrine\DBAL\DBALException
         debug($exception->getLine(), 'fh_debug exception handler exception Line'); // keep this
     }
 
-    /**
-     * @param string $method
-     *
-     * @return \Doctrine\DBAL\DBALException
-     */
-    public static function notSupported($method)
+    public static function notSupported(string $method): self
     {
         $title = sprintf("Operation '%s' is not supported by platform.", $method);
         $result = new self($title);
@@ -83,10 +64,7 @@ class DBALException extends \Doctrine\DBAL\DBALException
         return $result;
     }
 
-    /**
-     * @param mixed $invalidPlatform
-     */
-    public static function invalidPlatformType($invalidPlatform): self
+    public static function invalidPlatformType(mixed $invalidPlatform): self
     {
         if (is_object($invalidPlatform)) {
             $title = sprintf(
@@ -108,13 +86,8 @@ class DBALException extends \Doctrine\DBAL\DBALException
 
     /**
      * Returns a new instance for an invalid specified platform version.
-     *
-     * @param string $version        The invalid platform version given.
-     * @param string $expectedFormat The expected platform version format.
-     *
-     * @return DBALException
      */
-    public static function invalidPlatformVersionSpecified($version, $expectedFormat)
+    public static function invalidPlatformVersionSpecified(string $version, string $expectedFormat): self
     {
         $title = sprintf(
             'Invalid platform version "%s" specified. ' .
@@ -127,10 +100,7 @@ class DBALException extends \Doctrine\DBAL\DBALException
         return $result;
     }
 
-    /**
-     * @return \Doctrine\DBAL\DBALException
-     */
-    public static function invalidPdoInstance()
+    public static function invalidPdoInstance(): self
     {
         $title = sprintf(
             "The 'pdo' option was used in DriverManager::getConnection() but no " .
@@ -141,14 +111,9 @@ class DBALException extends \Doctrine\DBAL\DBALException
         return $result;
     }
 
-    /**
-     * @param string|null $url The URL that was provided in the connection parameters (if any).
-     *
-     * @return \Doctrine\DBAL\DBALException
-     */
-    public static function driverRequired($url = null)
+    public static function driverRequired(?string $url = null): self
     {
-        if ($url) {
+        if ($url !== null && $url !== '') {
             $title = sprintf(
                 "The options 'driver' or 'driverClass' are mandatory if a connection URL without scheme " .
                 'is given to DriverManager::getConnection(). Given URL: %s',
@@ -157,7 +122,7 @@ class DBALException extends \Doctrine\DBAL\DBALException
         } else {
             $title =
                 "The options 'driver' or 'driverClass' are mandatory if no PDO " .
-            'instance is given to DriverManager::getConnection().';
+                'instance is given to DriverManager::getConnection().';
         }
         $result = new self($title);
         static::debug($result, $title);
@@ -165,12 +130,9 @@ class DBALException extends \Doctrine\DBAL\DBALException
     }
 
     /**
-     * @param string   $unknownDriverName
      * @param string[] $knownDrivers
-     *
-     * @return \Doctrine\DBAL\DBALException
      */
-    public static function unknownDriver($unknownDriverName, array $knownDrivers)
+    public static function unknownDriver(string $unknownDriverName, array $knownDrivers): self
     {
         $title =
             "The given 'driver' " . $unknownDriverName . ' is unknown, ' .
@@ -181,42 +143,38 @@ class DBALException extends \Doctrine\DBAL\DBALException
         return $result;
     }
 
+
     /**
-     * @param string  $sql
      * @param mixed[] $params
-     *
-     * @return self
      */
-    public static function driverExceptionDuringQuery(Driver $driver, Throwable $driverEx, $sql, array $params = [])
-    {
+    public static function driverExceptionDuringQuery(
+        Driver $driver,
+        \Throwable $driverEx,
+        string $sql,
+        array $params = []
+    ): self {
         $msg = "An exception occurred while executing '" . $sql . "'";
-        if ($params) {
+        if ($params !== []) {
             $msg .= ' with params ' . self::formatParameters($params);
         }
         $msg .= ":\n\n" . $driverEx->getMessage();
 
-        $result = static::wrapException($driver, $driverEx, $msg);
-        return $result;
-
+        return static::wrapException($driver, $driverEx, $msg);
     }
 
-    /**
-     * @return self
-     */
-    public static function driverException(Driver $driver, Throwable $driverEx)
+    public static function driverException(Driver $driver, \Throwable $driverEx): self
     {
-        return static::wrapException($driver, $driverEx, 'An exception occurred in driver: ' . $driverEx->getMessage());
+        return static::wrapException(
+            $driver,
+            $driverEx,
+            'An exception occurred in driver: ' . $driverEx->getMessage()
+        );
     }
 
-    /**
-     * @return self
-     */
-    private static function wrapException(Driver $driver, Throwable $driverEx, $msg)
+    private static function wrapException(Driver $driver, \Throwable $driverEx, string $msg): self
     {
-        if ($driverEx instanceof DriverException) {
+        if ($driverEx instanceof self) {
             $result = $driverEx;
-        } elseif ($driver instanceof ExceptionConverterDriver && $driverEx instanceof DriverExceptionInterface) {
-            $result = $driver->convertException($msg, $driverEx);
         } else {
             $result = new self($msg, 0, $driverEx);
         }
@@ -229,33 +187,26 @@ class DBALException extends \Doctrine\DBAL\DBALException
      * This properly handles binary data by returning a hex representation.
      *
      * @param mixed[] $params
-     *
-     * @return string
      */
-    private static function formatParameters(array $params)
+    private static function formatParameters(array $params): string
     {
-        return '[' . implode(', ', array_map(static function ($param) {
+        return '[' . implode(', ', array_map(static function (mixed $param): string {
             if (is_resource($param)) {
-                return (string) $param;
+                return (string)$param;
             }
 
             $json = @json_encode($param);
 
-            if (! is_string($json) || $json === 'null' && is_string($param)) {
+            if (!is_string($json) || ($json === 'null' && is_string($param))) {
                 // JSON encoding failed, this is not a UTF-8 string.
-                return sprintf('"%s"', preg_replace('/.{2}/', '\\x$0', bin2hex($param)));
+                return sprintf('"%s"', preg_replace('/.{2}/', '\\x$0', bin2hex((string)$param)));
             }
 
             return $json;
         }, $params)) . ']';
     }
 
-    /**
-     * @param string $wrapperClass
-     *
-     * @return \Doctrine\DBAL\DBALException
-     */
-    public static function invalidWrapperClass($wrapperClass)
+    public static function invalidWrapperClass(string $wrapperClass): self
     {
         $title = "The given 'wrapperClass' " . $wrapperClass . ' has to be a ' .
             'subtype of \Doctrine\DBAL\Connection.';
@@ -264,12 +215,7 @@ class DBALException extends \Doctrine\DBAL\DBALException
         return $result;
     }
 
-    /**
-     * @param string $driverClass
-     *
-     * @return \Doctrine\DBAL\DBALException
-     */
-    public static function invalidDriverClass($driverClass)
+    public static function invalidDriverClass(string $driverClass): self
     {
         $title = "The given 'driverClass' " . $driverClass . ' has to implement the ' . Driver::class . ' interface.';
         $result = new self($title);
@@ -277,12 +223,7 @@ class DBALException extends \Doctrine\DBAL\DBALException
         return $result;
     }
 
-    /**
-     * @param string $tableName
-     *
-     * @return \Doctrine\DBAL\DBALException
-     */
-    public static function invalidTableName($tableName)
+    public static function invalidTableName(string $tableName): self
     {
         $title = 'Invalid table name specified: ' . $tableName;
         $result = new self($title);
@@ -290,12 +231,7 @@ class DBALException extends \Doctrine\DBAL\DBALException
         return $result;
     }
 
-    /**
-     * @param string $tableName
-     *
-     * @return \Doctrine\DBAL\DBALException
-     */
-    public static function noColumnsSpecifiedForTable($tableName)
+    public static function noColumnsSpecifiedForTable(string $tableName): self
     {
         $title = 'No columns specified for table ' . $tableName;
         $result = new self($title);
@@ -303,10 +239,7 @@ class DBALException extends \Doctrine\DBAL\DBALException
         return $result;
     }
 
-    /**
-     * @return \Doctrine\DBAL\DBALException
-     */
-    public static function limitOffsetInvalid()
+    public static function limitOffsetInvalid(): self
     {
         $title = 'Invalid Offset in Limit Query, it has to be larger than or equal to 0.';
         $result = new self($title);
@@ -314,12 +247,7 @@ class DBALException extends \Doctrine\DBAL\DBALException
         return $result;
     }
 
-    /**
-     * @param string $name
-     *
-     * @return \Doctrine\DBAL\DBALException
-     */
-    public static function typeExists($name)
+    public static function typeExists(string $name): self
     {
         $title = 'Type ' . $name . ' already exists.';
         $result = new self($title);
@@ -327,12 +255,7 @@ class DBALException extends \Doctrine\DBAL\DBALException
         return $result;
     }
 
-    /**
-     * @param string $name
-     *
-     * @return \Doctrine\DBAL\DBALException
-     */
-    public static function unknownColumnType($name)
+    public static function unknownColumnType(string $name): self
     {
         $title = 'Unknown column type "' . $name . '" requested. Any Doctrine type that you use has ' .
             'to be registered with \Doctrine\DBAL\Types\Type::addType(). You can get a list of all the ' .
@@ -346,12 +269,7 @@ class DBALException extends \Doctrine\DBAL\DBALException
         return $result;
     }
 
-    /**
-     * @param string $name
-     *
-     * @return \Doctrine\DBAL\DBALException
-     */
-    public static function typeNotFound($name)
+    public static function typeNotFound(string $name): self
     {
         $title = 'Type to be overwritten ' . $name . ' does not exist.';
         $result = new self($title);

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 /*
  * This file is part of the TYPO3 CMS project.
  *
@@ -22,45 +24,42 @@ use TYPO3\CMS\Core\Utility\GeneralUtility;
  */
 class BaseDebugApi
 {
-    protected $ignore = '';
+    protected string $ignore = '';
 
-    public function __construct(
-        $extConf
-    ) {
-        $this->setIgnore($extConf['IGNORE']);
+    public function __construct(array $extConf)
+    {
+        $this->setIgnore((string)($extConf['IGNORE'] ?? ''));
     }
 
-    public function setIgnore(
-        $value
-    ): void {
+    public function setIgnore(string $value): void
+    {
         $this->ignore = trim($value);
     }
 
-    public function getIgnore()
+    public function getIgnore(): string
     {
         return $this->ignore;
     }
 
-    public function object2array($instance)
+    public function object2array(object $instance): array
     {
-        $clone = (array) $instance;
+        $clone = (array)$instance;
         $result = [];
-        $sourceKeys = $clone;
 
         foreach ($clone as $key => $value) {
-            $aux = explode("\0", $key);
+            $aux = explode("\0", (string)$key);
             $newkey = $aux[count($aux) - 1];
-            $result[$newkey] = $sourceKeys[$key];
+            $result[$newkey] = $value;
         }
 
         return $result;
     }
 
     public function printTypeVariable(
-        $header,
-        $variable,
-        $html
-    ) {
+        string $header,
+        string $variable,
+        bool $html
+    ): string {
         $result = '';
         if ($html) {
             $result .= '<table>';
@@ -71,109 +70,115 @@ class BaseDebugApi
         return $result;
     }
 
+    public function printObjectVariable(
+        string $header,
+        object $variable,
+        int $depth,
+        int $recursiveDepth,
+        bool $html
+    ): string {
+        $variableArray = $this->object2array($variable);
+        $header .= $variable::class;
+
+        return $this->printArrayVariable($header, $variableArray, $depth, $recursiveDepth, $html);
+    }
+
     public function printArrayVariable(
-        $header,
-        $variable,
-        $depth,
-        $recursiveDepth,
-        $html
-    ) {
-        $result = '';
+        string $header,
+        array $variable,
+        int $depth,
+        int $recursiveDepth,
+        bool $html
+    ): string {
+        if ($depth >= $recursiveDepth) {
+            return '->...';
+        }
 
-        if ($depth < $recursiveDepth) {
+        $debugArray = [];
+        if ($html) {
+            if ($header !== '') {
+                $debugArray[] = '<tr><th>' . $header . '</th><th></th></tr>';
+            }
 
-            $debugArray = [];
-            if ($html) {
-                if ($header != '') {
-                    $debugArray[] = '<tr><th>' . $header . '</th><th></th></tr>';
+            foreach ($variable as $k => $v1) {
+                $keyString = (string)$k;
+                if (
+                    $keyString !== '' &&
+                    GeneralUtility::inList($this->getIgnore(), $keyString)
+                ) {
+                    continue;
                 }
 
-                foreach ($variable as $k => $v1) {
-                    if (
-                        $k != '' &&
-                        GeneralUtility::inList($this->getIgnore(), $k)
-                    ) {
-                        continue;
-                    }
-                    $value = '';
-                    $value .= '<tr>';
-                    $td = '<td>';
-                    $value .= $td;
-                    if ($k != '') {
-                        $value .=  nl2br(htmlspecialchars($k));
+                $value = '<tr><td>';
+                if ($keyString !== '') {
+                    $value .= nl2br(htmlspecialchars($keyString));
+                }
+                $value .= '</td>';
+
+                if (is_array($v1)) {
+                    $value .= '<td class="ela">' .
+                        $this->printArrayVariable('Array', $v1, $depth + 1, $recursiveDepth, true) .
+                        '</td>';
+                } elseif (is_object($v1)) {
+                    $value .= '<td class="elo">' .
+                        $this->printObjectVariable('', $v1, $depth + 1, $recursiveDepth, true) .
+                        '</td>';
+                } elseif (is_bool($v1)) {
+                    $value .= '<td class="el">' .
+                        $this->printTypeVariable('Boolean', ($v1 ? 'true' : 'false'), true) .
+                        '</td>';
+                } elseif (is_int($v1) || is_float($v1)) {
+                    $value .= '<td class="el">' .
+                        $this->printTypeVariable(ucfirst(gettype($v1)), (string)$v1, true) .
+                        '</td>';
+                } elseif (is_resource($v1)) {
+                    $value .= '<td class="el">Resource of type ' . get_resource_type($v1) . ':' . (int)$v1 . '</td>';
+                } elseif ($v1 !== null && !is_scalar($v1)) {
+                    $value .= '<td class="el">' . htmlspecialchars(get_debug_type($v1)) . '</td>';
+                } else {
+                    $value .= '<td class="el">';
+                    $stringVal = (string)$v1;
+                    if ($stringVal !== '') {
+                        $value .= nl2br(htmlspecialchars($stringVal));
                     }
                     $value .= '</td>';
-                    if (is_array($v1)) {
-                        $value .= '<td class="ela">';
-                        $value .= $this->printArrayVariable('Array', $v1, $depth + 1, $recursiveDepth, true);
-                        $value .= '</td>';
-                    } elseif (is_object($v1)) {
-                        $value .= '<td class="elo">';
-                        $value .= $this->printObjectVariable('', $v1, $depth + 1, $recursiveDepth, true);
-                        $value .= '</td>';
-                    } elseif (is_bool($v1)) {
-                        $value .= '<td class="el">';
-                        $value .= $this->printTypeVariable(
-                            'Boolean',
-                            ($v1 ? 'true' : 'false'),
-                            true
-                        );
-                        $value .= '</td>';
-                    } elseif (is_long($v1) || is_double($v1)) {
-                        $value .= '<td class="el">';
-                        $value .= $this->printTypeVariable(
-                            ucfirst(gettype($v1)),
-                            $v1,
-                            true
-                        );
-                        $value .= '</td>';
-                    } elseif (is_resource($v1) || ($v1 !== null && !is_scalar($v1))) {
-                        $value .= '<td class="el">';
-                        $value .= 'Resource of type ' . get_resource_type($v1) . ':' . $v1;
-                        $value .= '</td>';
-                    } else {
-                        $value .= '<td class="el">';
-                        if ($v1 != '') {
-                            $value .= nl2br(htmlspecialchars($v1));
-                        }
-                        $value .= '</td>';
-                    }
-                    $value .= '</tr>' . chr(13);
-                    $debugArray[] = $value;
                 }
-            } else {
-                if ($header != '') {
-                    $debugArray[] = '"' . $header . '"';
-                }
-                foreach ($variable as $k => $v1) {
-                    if (
-                        GeneralUtility::inList($this->getIgnore(), $k)
-                    ) {
-                        continue;
-                    }
 
-                    $value = '';
-                    $value .=  $k;
-                    $value .= '|';
-                    if (is_array($v1)) {
-                        $value .= $this->printArrayVariable('Array', $v1, $depth + 1, $recursiveDepth, $html);
-                    } elseif (is_object($v1)) {
-                        $value .= $this->printObjectVariable('', $v1, $depth + 1, $recursiveDepth, $html);
-                    } else {
-                        $value .=  $v1;
-                    }
-                    $value .= '|' . PHP_EOL;
-                    $debugArray[] = $value;
-                }
-            }
-
-            $result = implode('', $debugArray);
-
-            if ($html) {
-                $result = '<table>' . $result . '</table>' . chr(13);
+                $value .= '</tr>' . chr(13);
+                $debugArray[] = $value;
             }
         } else {
-            $result = '->...';
+            if ($header !== '') {
+                $debugArray[] = '"' . $header . '"';
+            }
+            foreach ($variable as $k => $v1) {
+                $keyString = (string)$k;
+                if (
+                    $keyString !== '' &&
+                    GeneralUtility::inList($this->getIgnore(), $keyString)
+                ) {
+                    continue;
+                }
+
+                $value = $keyString . '|';
+                if (is_array($v1)) {
+                    $value .= $this->printArrayVariable('Array', $v1, $depth + 1, $recursiveDepth, $html);
+                } elseif (is_object($v1)) {
+                    $value .= $this->printObjectVariable('', $v1, $depth + 1, $recursiveDepth, $html);
+                } elseif (is_bool($v1)) {
+                    $value .= $v1 ? 'true' : 'false';
+                } else {
+                    $value .= (string)$v1;
+                }
+                $value .= '|' . PHP_EOL;
+                $debugArray[] = $value;
+            }
+        }
+
+        $result = implode('', $debugArray);
+
+        if ($html) {
+            $result = '<table>' . $result . '</table>' . chr(13);
         }
 
         return $result;

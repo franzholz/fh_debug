@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JambageCom\FhDebug\Middleware;
 
 /*
@@ -26,17 +28,9 @@ use JambageCom\FhDebug\Api\BootstrapApi;
 
 /**
  * Initializes the global ERROR object before processing a request for the TYPO3 Frontend.
- *
  */
 class Bootstrap implements MiddlewareInterface
 {
-    /**
-     * Hook to initialze the error object
-     *
-     * @param ServerRequestInterface $request
-     * @param RequestHandlerInterface $handler
-     * @return ResponseInterface
-     */
     public function process(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
     {
         $api = GeneralUtility::makeInstance(BootstrapApi::class);

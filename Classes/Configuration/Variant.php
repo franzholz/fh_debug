@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace JambageCom\FhDebug\Configuration;
 
 /*
@@ -17,35 +19,33 @@ namespace JambageCom\FhDebug\Configuration;
 
 class Variant
 {
-    private static $default = [];
-    private $config = [];
-    protected $debugFileMode;
+    private static array $default = [];
+    private array $config = [];
+    protected string $debugFileMode = 'wb';
 
-    public function __construct(...$params)
+    public function __construct(array $params = [])
     {
         if (
             isset($params['default']) &&
-            $params['default'] == 1
+            (int)$params['default'] === 1
         ) {
             static::$default = $params;
             $this->config = $params;
         } else {
-            $this->config = array_merge(static::$default, $this->config);
+            $this->config = array_merge(static::$default, $params);
         }
 
-        $conf = $this->config;
-        if (isset($conf['DEBUGFILEMODE'])) {
-            static::setDebugFileMode($conf['DEBUGFILEMODE']);
+        if (isset($this->config['DEBUGFILEMODE'])) {
+            $this->setDebugFileMode((string)$this->config['DEBUGFILEMODE']);
         }
     }
 
-    public function setDebugFileMode(
-        $value
-    ): void {
+    public function setDebugFileMode(string $value): void
+    {
         $this->debugFileMode = trim($value);
     }
 
-    public static function getDebugFileMode()
+    public function getDebugFileMode(): string
     {
         return $this->debugFileMode;
     }
