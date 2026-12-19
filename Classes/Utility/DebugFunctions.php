@@ -302,7 +302,20 @@ class DebugFunctions
         $result = true;
 
         if (static::$isUserAllowed && static::getDebugFilename() !== '') {
+            $filename = static::getDebugFilename();
+            $pathParts = pathinfo($filename);
+            $dirname = $pathParts['dirname'] ?? '';
+
+            if ($dirname !== '' && !is_dir($dirname)) {
+                GeneralUtility::mkdir_deep($dirname);
+            }
+
             $processFilename = static::getProcessFilename();
+            $processDirname = dirname($processFilename);
+            if ($processDirname !== '' && !is_dir($processDirname)) {
+                GeneralUtility::mkdir_deep($processDirname);
+            }
+
             $readBytes = 0;
             if (!is_writable($processFilename)) {
                 static::$hndProcessfile = fopen($processFilename, 'w+b');
@@ -326,10 +339,6 @@ class DebugFunctions
                 }
                 static::writeTemporaryFile($processCount);
             }
-
-            $filename = static::getDebugFilename();
-            $pathParts = pathinfo($filename);
-            $dirname = $pathParts['dirname'] ?? '';
 
             if (
                 $filename !== '' &&

@@ -7,7 +7,7 @@ APPENDDEPTH = 3
 # cat=basic/enable; type=boolean; label=debugBegin required: Set this if you only want to have a debug output between the debug('B') and debug('E'). The first debug('B') will initialize the debug.
 DEBUGBEGIN = 0
 # cat=basic/enable; type=string; label= debug file: relative path of the debug file. Direct output to the screen if no debug file is given. Attention: The file will be overwritten, if the debug file mode DEBUGFILEMODE allows it.
-DEBUGFILE = fileadmin/debug.html
+DEBUGFILE = typo3temp/debug/debug.html
 # cat=basic/conf; type=int+; label=Maximum file size MB: maximum size in MByte of the debug output HTML file.
 MAXFILESIZE = 3
 # cat=basic/conf; type=int+; label=Minimum free memory size MB: minimum free size in MByte of the memory reserved for a variable for the output. No debug output will be generated any more below this size.
