@@ -1,3 +1,9 @@
+2026-12-19  Franz Holzinger  <franz@ttproducts.de>
+
+	* Change default DEBUGFILE path from fileadmin/debug.html to typo3temp/debug/debug.html to avoid TYPO3 default CSP restrictions blocking CSS files in fileadmin/
+	* Automatically create missing target directories via GeneralUtility::mkdir_deep() in DebugFunctions::initFile()
+	* Update README.rst documentation for the new default debug file location
+
 2026-12-12  Franz Holzinger  <franz@ttproducts.de>
 
 	* Release of version 0.19.0

@@ -21,7 +21,7 @@ TYPO3 extension fh_debug
    jambagecom/fh-debug
 
 :Version:
-   0.19.0
+   0.19.1
 
 :Language:
    en
@@ -101,12 +101,13 @@ want to debug the generated SQL queries or track down the PHP errors in
 the table **sys_log** or the Developer traces written to the TYPO3
 function **devLog**.
 
-The debug output is written into a HTML debug output file. All the
-configuration is done in the Extension Manager / Settings module for ``fh_debug``.
-You can design the output by the CSS file ``fhdebug.css``. If you have a lot of
-debug output then you should put ``debug('B')`` and ``debug('E')`` PHP commands
-around the PHP debug commands in order to have fewer debug output lines in the file.
-These commands will activate and deactivate the debug output.
+The debug output is written to an HTML file (by default
+``typo3temp/debug/debug.html``). All configuration is done in the TYPO3 backend
+under *Admin Tools -> Settings -> Extension Configuration* for ``fh_debug``.
+You can customize the appearance of the output via the CSS file
+``fhdebug.css``. If your code generates a large amount of debug output, wrap the
+relevant PHP ``debug()`` calls between ``debug('B')`` and ``debug('E')`` to
+temporarily activate and deactivate logging and keep the output file concise.
 
 If you call ``debug($variable)`` without a title parameter, ``---`` will be displayed
 as the default heading in the debug output.
@@ -152,10 +153,12 @@ News
 * **Version 0.15.0:** The global error object is initialized automatically if it is not
   existent. This allows inserting ``debug()`` calls almost everywhere in the TYPO3
   backend even before the Middleware is dispatched.
+
 Configuration
 -------------
 
-Just enter any invalid IP address in ``config/system/settings.php`` (or Install Tool):
+Just enter any invalid IP address in ``config/system/settings.php`` (or in the
+Install Tool / Settings module):
 
 .. code-block:: PHP
 
@@ -163,11 +166,22 @@ Just enter any invalid IP address in ``config/system/settings.php`` (or Install 
        'devIPmask' => '1.1.1.1',
    ],
 
-The Extension Manager configuration of ``fh_debug`` will be added to the IP
-address of the Install Tool: ``IPADDRESS = 34.22.11.12``. Your current IP
-address is shown in the Extension Configuration view of ``fh_debug`` below the
-field ``IPADDRESS``. If your provider has IPv6 activated, enter it in IPv6 format
-(for localhost use ``::1,127.0.0.1``).
+The Extension Configuration of ``fh_debug`` (*Admin Tools -> Settings ->
+Extension Configuration*) will be added to the ``devIPmask`` of TYPO3:
+``IPADDRESS = 34.22.11.12``. Your current client IP address is shown in the
+Extension Configuration view of ``fh_debug`` directly below the ``IPADDRESS``
+field.
+
+If your provider has IPv6 activated, enter your IP address in IPv6 format. For
+local development, use ``::1,127.0.0.1``—or simply enter ``*`` if you are using
+Docker/DDEV (where requests originate from internal container networks) or want
+to allow all IP addresses temporarily.
+
+By default, the debug output is written to ``typo3temp/debug/debug.html`` and can
+be viewed in your browser at ``https://example.com/typo3temp/debug/debug.html``.
+The target directory is created automatically when the first debug output is
+written.
+
 
 .. _example-1:
 
@@ -239,7 +253,7 @@ example:
        // some configuration:
        DebugFunctions::setErrorLogFile(''); // necessary if you use the error_log file
        // if you use the debug HTML file:
-       DebugFunctions::setDebugFile('fileadmin/debug.html');
+       DebugFunctions::setDebugFile('typo3temp/debug/debug.html');
 
        DebugFunctions::setDebugBegin(false);
        DebugFunctions::setRecursiveDepth(12);
@@ -270,7 +284,7 @@ example:
 
    DebugFunctions::init();
    DebugFunctions::setErrorLogFile('');
-   DebugFunctions::setDebugFile('fileadmin/debug.html');
+   DebugFunctions::setDebugFile('typo3temp/debug/debug.html');
 
    debug($tmp, 'variable before fh_debug has been started yet.');
 
@@ -335,15 +349,21 @@ Use ``json_encode`` to avoid a **PHP Fatal error: Allowed memory size of 2684354
 Troubleshooting
 ---------------
 
-If you do not get anything shown in the browser URL
-``https://example.com/fileadmin/debug.html``, make sure that this file
-``debug.html`` really exists on the file system and that the web server has write
-permissions to the ``fileadmin`` directory (or create an empty ``fileadmin/debug.html``
-with write permissions for the web server user).
+If nothing is displayed when opening ``https://example.com/typo3temp/debug/debug.html``
+in your browser, check the settings in the Extension Configuration module:
 
-Check the configuration in the Extension Configuration module. In the field for
-client browser IP addresses (``IPADDRESS``), you can temporarily enter an asterisk ``*``
-so that every client IP address produces debug output.
+* Verify the path configured in ``DEBUGFILE`` (default: ``typo3temp/debug/debug.html``).
+  Note that storing the debug file inside ``fileadmin/`` may prevent CSS styling
+  from loading due to TYPO3's default Content Security Policy (CSP) headers.
+* In the field for client browser IP addresses (``IPADDRESS``), you can
+  temporarily enter an asterisk ``*`` so that every client IP address generates
+  debug output.
+
+By default, the directory ``typo3temp/debug/`` is created automatically during
+extension setup or activation. However, if you clear temporary files via the
+TYPO3 Maintenance module (*Remove temporary files*), this directory will be
+removed. In that case, recreate the directory ``typo3temp/debug/`` (or re-run
+``vendor/bin/typo3 extension:setup``) before triggering new debug output.
 
 
 Improvements

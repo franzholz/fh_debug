@@ -42,7 +42,7 @@
   "extra": {
     "typo3/cms": {
       "extension-key": "fh_debug",
-      "version": "0.19.0"
+      "version": "0.19.1"
     }
   }
 }
